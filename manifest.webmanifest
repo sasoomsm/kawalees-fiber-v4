@@ -1,0 +1,10 @@
+{
+  "name": "كواليس فايبر إدارة مسارات الفايبر",
+  "short_name": "Fiber Routes",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#071a2b",
+  "theme_color": "#071a2b",
+  "lang": "ar",
+  "dir": "rtl"
+}

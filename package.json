@@ -1,0 +1,9 @@
+{
+  "name": "kawalees-fiber-route-manager",
+  "version": "4.0.0",
+  "private": true,
+  "description": "Android wrapper for Kawalees Fiber Route Manager",
+  "scripts": {
+    "build:android": "npx cap sync android"
+  }
+}

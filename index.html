@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071a2b"><title>كواليس فايبر | إدارة مسارات الفايبر V4</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<style>
+:root{--bg:#071a2b;--panel:#102b40;--line:#24465e;--blue:#18a8e8;--text:#edf7fc;--muted:#a8c0d0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Tahoma,Arial,sans-serif}
+header{padding:17px;background:#061321;border-bottom:1px solid var(--line)}h1{font-size:20px;margin:0 0 5px}header p{margin:0;color:var(--muted);font-size:13px}
+main{max-width:1200px;margin:auto;padding:14px;display:grid;gap:13px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:13px}
+h2{font-size:16px;margin:0 0 12px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+label{display:block;color:var(--muted);font-size:13px;margin-bottom:5px}input,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:#071a2b;color:var(--text);font:inherit}
+button{border:0;border-radius:8px;padding:10px 13px;background:var(--blue);color:#001522;font-weight:bold;cursor:pointer;font:inherit}button.secondary{background:#294a62;color:white}button.danger{background:#78414b;color:white}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.hint{color:var(--muted);font-size:12px;line-height:1.65}.status{background:#092238;border-radius:8px;padding:9px;margin-top:10px;color:#c8eaff;font-size:13px}
+#map{height:500px;border-radius:10px;border:1px solid var(--line);z-index:1}.leaflet-container{font-family:Tahoma,Arial,sans-serif}.point{border:1px solid var(--line);border-radius:9px;padding:9px;margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.point small{display:block;color:var(--muted);direction:ltr;text-align:right;margin-top:4px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px solid var(--line);padding:8px;text-align:right}th{color:var(--muted)}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:8px}
+@media(max-width:650px){#map{height:390px}}
+</style>
+</head>
+<body>
+<header><h1>كواليس فايبر | Fiber Route Manager V4</h1><p>تحديد مسارات الكابلات بالنقر على الخريطة — نطاق مصر بالكامل</p></header>
+<main>
+<section class="panel">
+<h2>1) بيانات المسار</h2>
+<div class="grid">
+<div><label>اسم / كود المسار</label><input id="routeName" placeholder="مثال: السنترال - كابينة 01"></div>
+<div><label>نوع المسار</label><select id="routeType"><option value="main">رئيسي</option><option value="branch">تفرع</option></select></div>
+<div><label>نقطة البداية</label><input id="startName" placeholder="السنترال / الجونطة"></div>
+<div><label>نقطة النهاية</label><input id="endName" placeholder="الكابينة / البرج / الجهة الحكومية"></div>
+</div>
+<div class="actions"><button id="new">مسار جديد</button><button id="save" class="secondary">حفظ المسار</button><button id="clear" class="danger">مسح نقاط المسار الحالي</button></div>
+<div class="status" id="status">أنشئ مسارًا جديدًا، ثم انقر على الخريطة لإضافة نقاطه بالترتيب.</div>
+</section>
+<section class="panel">
+<h2>2) خريطة جمهورية مصر العربية</h2>
+<div class="hint">انقر على الخريطة لإضافة نقطة. اسحب العلامة لتعديل مكانها. استخدم أزرار النقاط لإعادة ترتيبها أو حذفها. الخريطة الأساسية تحتاج إنترنت.</div>
+<div class="actions"><button id="gps">إضافة موقعي الحالي</button><button id="undo" class="secondary">تراجع عن آخر نقطة</button><button id="fit" class="secondary">إظهار المسار بالكامل</button></div>
+<div id="map"></div>
+<div class="hint">مصدر الخريطة: OpenStreetMap. يُرجى الالتزام بسياسة استخدام خوادم الخرائط. لا تستخدم التنزيل الجماعي أو التخزين المسبق لبلاطات خريطة OSM القياسية.</div>
+</section>
+<section class="panel">
+<h2>3) نقاط المسار المسجلة</h2><div id="points"></div>
+</section>
+<section class="panel">
+<h2>4) المسارات المحفوظة والنسخ الاحتياطي</h2>
+<div class="actions"><button id="json">تصدير نسخة JSON</button><button id="geo" class="secondary">تصدير GeoJSON</button><button id="csv" class="secondary">تصدير CSV</button><button id="import" class="secondary">استيراد JSON</button><input id="file" type="file" accept=".json,application/json" hidden></div>
+<div id="saved"></div>
+<p class="hint">الحفظ محلي على نفس الجهاز والمتصفح. لن تنتقل البيانات تلقائيًا بين الموبايل والكمبيوتر.</p>
+</section>
+<section class="panel">
+<h2>مهم بخصوص الخرائط دون إنترنت</h2>
+<p class="hint">الإصدار الحالي يحفظ المسارات ويتيح إدخال/تعديل النقاط محليًا، لكن خلفية الخريطة تحتاج اتصالًا بالإنترنت. تنزيل خرائط مصر أو مناطق منها يحتاج مزود خرائط يسمح صراحةً بالاستخدام Offline وبلاطات قابلة للتنزيل أو حزمة خرائط مرخصة (مثل PMTiles). لم نفعّل تنزيل بلاطات OSM القياسية حتى لا نخالف سياسة مزود الخريطة أو نعرّض التطبيق للحظر. يمكن لاحقًا ربط مزود Offline مرخص أو استيراد حزمة خرائط محلية.</p>
+</section>
+</main><footer>V4 تجريبي — لا يعتمد كنظام تشغيل إنتاجي أو قاعدة بيانات مركزية.</footer>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+const KEY='kawalees_fiber_routes_v4';let db=JSON.parse(localStorage.getItem(KEY)||'{"routes":[]}'),cur=null,markers=[];
+const $=id=>document.getElementById(id);function msg(s){$('status').textContent=s}function persist(){localStorage.setItem(KEY,JSON.stringify(db));renderSaved()}
+const map=L.map('map').setView([26.8,30.8],6);
+const osm=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
+let line=L.polyline([],{color:'#08a8ed',weight:5}).addTo(map);
+map.on('click',e=>{if(!cur){msg('ابدأ مسارًا جديدًا قبل إضافة النقاط.');return}addPoint(e.latlng.lat,e.latlng.lng)});
+function newRoute(){let name=$('routeName').value.trim();if(!name){msg('اكتب اسم أو كود المسار.');return}cur={id:'R'+Date.now(),name,type:$('routeType').value,start:$('startName').value,end:$('endName').value,points:[],createdAt:new Date().toISOString()};refresh();msg('تم إنشاء المسار. انقر على الخريطة لإضافة نقاطه بالترتيب.')}
+function addPoint(lat,lng){if(!cur)return;cur.points.push({name:'نقطة '+(cur.points.length+1),lat:+lat.toFixed(7),lng:+lng.toFixed(7),note:'',at:new Date().toISOString()});refresh();msg('تمت إضافة النقطة '+cur.points.length+'.')}
+function refresh(){markers.forEach(m=>map.removeLayer(m));markers=[];let pts=cur?.points||[];pts.forEach((p,i)=>{let m=L.marker([p.lat,p.lng],{draggable:true}).addTo(map).bindPopup('<b>'+esc(p.name)+'</b><br>'+(i+1));m.on('dragend',()=>{let q=m.getLatLng();cur.points[i].lat=+q.lat.toFixed(7);cur.points[i].lng=+q.lng.toFixed(7);line.setLatLngs(cur.points.map(x=>[x.lat,x.lng]));renderPoints();msg('تم تحديث إحداثيات النقطة.')});markers.push(m)});line.setLatLngs(pts.map(p=>[p.lat,p.lng]));renderPoints()}
+function renderPoints(){$('points').innerHTML='';(cur?.points||[]).forEach((p,i)=>{let d=document.createElement('div');d.className='point';let a=document.createElement('div');a.innerHTML='<b>'+ (i+1)+'. '+esc(p.name)+'</b><small>'+p.lat+', '+p.lng+'</small>';let controls=document.createElement('div');controls.className='actions';let rename=document.createElement('button');rename.className='secondary';rename.textContent='تعديل الاسم';rename.onclick=()=>{let n=prompt('اسم النقطة',p.name);if(n!==null&&n.trim()){p.name=n.trim();refresh()}};let up=document.createElement('button');up.className='secondary';up.textContent='↑';up.onclick=()=>move(i,-1);let down=document.createElement('button');down.className='secondary';down.textContent='↓';down.onclick=()=>move(i,1);let del=document.createElement('button');del.className='danger';del.textContent='حذف';del.onclick=()=>{cur.points.splice(i,1);refresh()};controls.append(rename,up,down,del);d.append(a,controls);$('points').append(d)})}
+function move(i,d){let j=i+d;if(j<0||j>=cur.points.length)return;[cur.points[i],cur.points[j]]=[cur.points[j],cur.points[i]];refresh()}
+function save(){if(!cur||cur.points.length<2){msg('أضف نقطتين على الأقل قبل الحفظ.');return}let i=db.routes.findIndex(r=>r.id===cur.id);if(i>=0)db.routes[i]=cur;else db.routes.unshift(cur);persist();msg('تم حفظ المسار محليًا.')}
+function renderSaved(){$('saved').innerHTML='';if(!db.routes.length){$('saved').textContent='لا توجد مسارات محفوظة.';return}db.routes.forEach(r=>{let d=document.createElement('div');d.className='point';let a=document.createElement('div');a.innerHTML='<b>'+esc(r.name)+'</b><div class="hint">'+(r.type==='main'?'رئيسي':'تفرع')+' — '+r.points.length+' نقطة</div>';let b=document.createElement('div');b.className='actions';let o=document.createElement('button');o.className='secondary';o.textContent='فتح';o.onclick=()=>{cur=JSON.parse(JSON.stringify(r));$('routeName').value=r.name;$('routeType').value=r.type;$('startName').value=r.start||'';$('endName').value=r.end||'';refresh();fit()};let x=document.createElement('button');x.className='danger';x.textContent='حذف';x.onclick=()=>{if(confirm('حذف المسار المحفوظ؟')){db.routes=db.routes.filter(z=>z.id!==r.id);persist()}};b.append(o,x);d.append(a,b);$('saved').append(d)})}
+function fit(){if(cur?.points.length){let b=L.latLngBounds(cur.points.map(p=>[p.lat,p.lng]));map.fitBounds(b.pad(.15))}}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function dl(n,s,t){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([s],{type:t}));a.href=u;a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+$('new').onclick=newRoute;$('save').onclick=save;$('clear').onclick=()=>{if(cur&&confirm('مسح نقاط المسار الحالي؟')){cur.points=[];refresh()}};$('undo').onclick=()=>{if(cur?.points.length){cur.points.pop();refresh()}};$('fit').onclick=fit;
+$('gps').onclick=()=>{if(!navigator.geolocation){msg('GPS غير مدعوم في هذا المتصفح.');return}navigator.geolocation.getCurrentPosition(p=>{if(!cur){msg('ابدأ مسارًا جديدًا أولًا.');return}addPoint(p.coords.latitude,p.coords.longitude);map.setView([p.coords.latitude,p.coords.longitude],17);msg('أضيف موقعك الحالي. دقة الجهاز المعلنة: '+Math.round(p.coords.accuracy)+' متر.')},e=>msg('تعذر تحديد الموقع: '+e.message),{enableHighAccuracy:true,timeout:20000,maximumAge:0})};
+$('json').onclick=()=>dl('fiber-routes-v4.json',JSON.stringify({version:4,routes:db.routes},null,2),'application/json');
+$('geo').onclick=()=>{let fs=db.routes.map(r=>({type:'Feature',properties:{id:r.id,name:r.name,route_type:r.type,start:r.start,end:r.end},geometry:{type:'LineString',coordinates:r.points.map(p=>[p.lng,p.lat])}}));dl('fiber-routes-v4.geojson',JSON.stringify({type:'FeatureCollection',features:fs},null,2),'application/geo+json')};
+$('csv').onclick=()=>{let a=[['route','type','point_no','point_name','latitude','longitude']];db.routes.forEach(r=>r.points.forEach((p,i)=>a.push([r.name,r.type,i+1,p.name,p.lat,p.lng])));dl('fiber-routes-v4.csv','\ufeff'+a.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n'),'text/csv;charset=utf-8')};
+$('import').onclick=()=>$('file').click();$('file').onchange=async e=>{try{let o=JSON.parse(await e.target.files[0].text());if(!Array.isArray(o.routes))throw Error('الملف لا يحتوي على routes');db=o;persist();msg('تم استيراد المسارات.')}catch(err){msg('تعذر الاستيراد: '+err.message)}e.target.value=''};
+renderSaved();
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body></html>
